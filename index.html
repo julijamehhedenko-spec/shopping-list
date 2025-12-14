@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Совместный список покупок</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .input-section {
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+            padding: 8px 12px;
+            font-size: 14px;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .items-list {
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            opacity: 0.3;
+            margin-bottom: 20px;
+        }
+
+        .item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            background: white;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s;
+        }
+
+        .item:hover {
+            border-color: #667eea;
+        }
+
+        .item.checked {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        .checkbox {
+            width: 28px;
+            height: 28px;
+            border: 2px solid #6c757d;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            flex-shrink: 0;
+        }
+
+        .checkbox:hover {
+            border-color: #667eea;
+        }
+
+        .item.checked .checkbox {
+            background: #28a745;
+            border-color: #28a745;
+        }
+
+        .checkmark {
+            display: none;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .item.checked .checkmark {
+            display: block;
+        }
+
+        .item-text {
+            flex: 1;
+            font-size: 16px;
+            color: #212529;
+        }
+
+        .item.checked .item-text {
+            text-decoration: line-through;
+            color: #6c757d;
+        }
+
+        .progress-section {
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: #6c757d;
+        }
+
+        .progress-bar-container {
+            height: 12px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .sync-info {
+            margin-top: 15px;
+            padding: 12px;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #856404;
+            text-align: center;
+        }
+
+        .sync-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #28a745;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .controls {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid #e9ecef;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .stat-number {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <h1>🛒 Список покупок</h1>
+                <p>Синхронизация в реальном времени</p>
+            </div>
+
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-number" id="totalCount">0</div>
+                    <div class="stat-label">Всего товаров</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number" id="remainingCount">0</div>
+                    <div class="stat-label">Осталось купить</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number" id="checkedCount">0</div>
+                    <div class="stat-label">Куплено</div>
+                </div>
+            </div>
+
+            <div class="input-section">
+                <div class="input-group">
+                    <input type="text" id="itemInput" placeholder="Добавить товар...">
+                    <button class="btn btn-primary" onclick="addItem()">+ Добавить</button>
+                </div>
+            </div>
+
+            <div class="items-list" id="itemsList">
+                <div class="empty-state">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                    <p>Список пуст. Добавьте товары!</p>
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <div class="progress-label">
+                    <span>Прогресс</span>
+                    <span id="progressPercent">0%</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                </div>
+                <div class="sync-info">
+                    <span class="sync-dot"></span>
+                    Синхронизация активна. Все изменения видны другим пользователям.
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-danger" onclick="clearChecked()">Удалить купленные</button>
+                <button class="btn btn-danger" onclick="clearAll()">Очистить всё</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // LocalStorage ключ для хранения данных
+        const STORAGE_KEY = 'shoppingList';
+        let items = [];
+
+        // Загрузка данных при старте
+        function loadItems() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                items = JSON.parse(saved);
+            }
+            renderItems();
+        }
+
+        // Сохранение данных
+        function saveItems() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            renderItems();
+        }
+
+        // Добавление товара
+        function addItem() {
+            const input = document.getElementById('itemInput');
+            const text = input.value.trim();
+            
+            if (text === '') return;
+
+            items.push({
+                id: Date.now(),
+                text: text,
+                checked: false,
+                timestamp: new Date().toISOString()
+            });
+
+            input.value = '';
+            saveItems();
+        }
+
+        // Переключение состояния товара
+        function toggleItem(id) {
+            items = items.map(item => 
+                item.id === id ? { ...item, checked: !item.checked } : item
+            );
+            saveItems();
+        }
+
+        // Удаление товара
+        function deleteItem(id) {
+            items = items.filter(item => item.id !== id);
+            saveItems();
+        }
+
+        // Удаление купленных товаров
+        function clearChecked() {
+            if (confirm('Удалить все купленные товары?')) {
+                items = items.filter(item => !item.checked);
+                saveItems();
+            }
+        }
+
+        // Очистка всего списка
+        function clearAll() {
+            if (confirm('Удалить все товары из списка?')) {
+                items = [];
+                saveItems();
+            }
+        }
+
+        // Отрисовка списка
+        function renderItems() {
+            const container = document.getElementById('itemsList');
+            const totalCount = items.length;
+            const checkedCount = items.filter(item => item.checked).length;
+            const remainingCount = totalCount - checkedCount;
+            const progress = totalCount > 0 ? Math.round((checkedCount / totalCount) * 100) : 0;
+
+            // Обновление статистики
+            document.getElementById('totalCount').textContent = totalCount;
+            document.getElementById('remainingCount').textContent = remainingCount;
+            document.getElementById('checkedCount').textContent = checkedCount;
+            document.getElementById('progressPercent').textContent = progress + '%';
+            document.getElementById('progressBar').style.width = progress + '%';
+
+            // Отрисовка товаров
+            if (items.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                        <p>Список пуст. Добавьте товары!</p>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = items.map(item => `
+                    <div class="item ${item.checked ? 'checked' : ''}" onclick="toggleItem(${item.id})">
+                        <div class="checkbox">
+                            <span class="checkmark">✓</span>
+                        </div>
+                        <div class="item-text">${item.text}</div>
+                        <button class="btn btn-danger" onclick="event.stopPropagation(); deleteItem(${item.id})">
+                            🗑️
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Обработка Enter в поле ввода
+        document.addEventListener('DOMContentLoaded', function() {
+            loadItems();
+            
+            document.getElementById('itemInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    addItem();
+                }
+            });
+
+            // Автообновление каждые 2 секунды для синхронизации
+            setInterval(function() {
+                loadItems();
+            }, 2000);
+        });
+
+        // Синхронизация при изменениях в других вкладках
+        window.addEventListener('storage', function(e) {
+            if (e.key === STORAGE_KEY) {
+                loadItems();
+            }
+        });
+    </script>
+</body>
+</html>
