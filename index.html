@@ -294,6 +294,13 @@
             <div class="header">
                 <h1>🛒 Список покупок</h1>
                 <p>Синхронизация в реальном времени</p>
+                <div style="margin-top: 15px;">
+                    <select id="listSelector" onchange="switchList(parseInt(this.value))" style="padding: 10px 15px; font-size: 16px; border-radius: 8px; border: 2px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.2); color: white; cursor: pointer; min-width: 200px;">
+                    </select>
+                    <button onclick="createNewList()" style="margin-left: 10px; padding: 10px 15px; background: rgba(255,255,255,0.2); border: 2px solid rgba(255,255,255,0.3); color: white; border-radius: 8px; cursor: pointer; font-size: 14px;">➕ Новый список</button>
+                    <button onclick="renameList()" style="margin-left: 5px; padding: 10px 15px; background: rgba(255,255,255,0.2); border: 2px solid rgba(255,255,255,0.3); color: white; border-radius: 8px; cursor: pointer; font-size: 14px;">✏️</button>
+                    <button onclick="deleteCurrentList()" style="margin-left: 5px; padding: 10px 15px; background: rgba(220,53,69,0.8); border: 2px solid rgba(255,255,255,0.3); color: white; border-radius: 8px; cursor: pointer; font-size: 14px;">🗑️</button>
+                </div>
             </div>
 
             <div class="stats">
@@ -349,22 +356,62 @@
     </div>
 
     <script>
-        // LocalStorage ключ для хранения данных
-        const STORAGE_KEY = 'shoppingList';
+        // LocalStorage ключи для хранения данных
+        const LISTS_KEY = 'shoppingLists';
+        const CURRENT_LIST_KEY = 'currentListId';
+        let lists = [];
+        let currentListId = null;
         let items = [];
 
-        // Загрузка данных при старте
-        function loadItems() {
-            const saved = localStorage.getItem(STORAGE_KEY);
+        // Загрузка списков при старте
+        function loadLists() {
+            const saved = localStorage.getItem(LISTS_KEY);
             if (saved) {
-                items = JSON.parse(saved);
+                lists = JSON.parse(saved);
+            }
+            
+            // Если списков нет, создать первый
+            if (lists.length === 0) {
+                lists = [{
+                    id: Date.now(),
+                    name: 'Основной список',
+                    items: []
+                }];
+                saveLists();
+            }
+            
+            // Загрузить текущий список
+            const savedCurrentId = localStorage.getItem(CURRENT_LIST_KEY);
+            if (savedCurrentId && lists.find(l => l.id == savedCurrentId)) {
+                currentListId = parseInt(savedCurrentId);
+            } else {
+                currentListId = lists[0].id;
+            }
+            
+            loadCurrentList();
+        }
+
+        // Загрузка текущего списка
+        function loadCurrentList() {
+            const currentList = lists.find(l => l.id === currentListId);
+            if (currentList) {
+                items = currentList.items || [];
             }
             renderItems();
         }
 
-        // Сохранение данных
+        // Сохранение списков
+        function saveLists() {
+            localStorage.setItem(LISTS_KEY, JSON.stringify(lists));
+        }
+
+        // Сохранение данных текущего списка
         function saveItems() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            const currentList = lists.find(l => l.id === currentListId);
+            if (currentList) {
+                currentList.items = items;
+                saveLists();
+            }
             renderItems();
         }
 
@@ -384,6 +431,58 @@
 
             input.value = '';
             saveItems();
+        }
+
+        // Переключение списка
+        function switchList(listId) {
+            currentListId = listId;
+            localStorage.setItem(CURRENT_LIST_KEY, currentListId);
+            loadCurrentList();
+        }
+
+        // Создание нового списка
+        function createNewList() {
+            const name = prompt('Название нового списка (например: Пятёрочка, Ашан):');
+            if (!name || name.trim() === '') return;
+
+            const newList = {
+                id: Date.now(),
+                name: name.trim(),
+                items: []
+            };
+
+            lists.push(newList);
+            saveLists();
+            switchList(newList.id);
+        }
+
+        // Переименование списка
+        function renameList() {
+            const currentList = lists.find(l => l.id === currentListId);
+            if (!currentList) return;
+
+            const newName = prompt('Новое название списка:', currentList.name);
+            if (!newName || newName.trim() === '') return;
+
+            currentList.name = newName.trim();
+            saveLists();
+            renderItems();
+        }
+
+        // Удаление списка
+        function deleteCurrentList() {
+            if (lists.length === 1) {
+                alert('Нельзя удалить последний список!');
+                return;
+            }
+
+            if (!confirm('Удалить этот список и все товары в нём?')) return;
+
+            lists = lists.filter(l => l.id !== currentListId);
+            saveLists();
+            currentListId = lists[0].id;
+            localStorage.setItem(CURRENT_LIST_KEY, currentListId);
+            loadCurrentList();
         }
 
         // Переключение состояния товара
@@ -419,10 +518,18 @@
         // Отрисовка списка
         function renderItems() {
             const container = document.getElementById('itemsList');
+            const listSelector = document.getElementById('listSelector');
             const totalCount = items.length;
             const checkedCount = items.filter(item => item.checked).length;
             const remainingCount = totalCount - checkedCount;
             const progress = totalCount > 0 ? Math.round((checkedCount / totalCount) * 100) : 0;
+
+            // Обновление выпадающего списка
+            listSelector.innerHTML = lists.map(list => 
+                `<option value="${list.id}" ${list.id === currentListId ? 'selected' : ''}>
+                    ${list.name} (${list.items ? list.items.filter(i => !i.checked).length : 0}/${list.items ? list.items.length : 0})
+                </option>`
+            ).join('');
 
             // Обновление статистики
             document.getElementById('totalCount').textContent = totalCount;
@@ -458,7 +565,7 @@
 
         // Обработка Enter в поле ввода
         document.addEventListener('DOMContentLoaded', function() {
-            loadItems();
+            loadLists();
             
             document.getElementById('itemInput').addEventListener('keypress', function(e) {
                 if (e.key === 'Enter') {
@@ -468,14 +575,22 @@
 
             // Автообновление каждые 2 секунды для синхронизации
             setInterval(function() {
-                loadItems();
+                const saved = localStorage.getItem(LISTS_KEY);
+                if (saved) {
+                    const newLists = JSON.parse(saved);
+                    // Проверяем, изменились ли данные
+                    if (JSON.stringify(newLists) !== JSON.stringify(lists)) {
+                        lists = newLists;
+                        loadCurrentList();
+                    }
+                }
             }, 2000);
         });
 
         // Синхронизация при изменениях в других вкладках
         window.addEventListener('storage', function(e) {
-            if (e.key === STORAGE_KEY) {
-                loadItems();
+            if (e.key === LISTS_KEY) {
+                loadLists();
             }
         });
     </script>
