@@ -350,6 +350,7 @@
                     <select id="listSelector" onchange="switchList(this.value)">
                     </select>
                     <button onclick="createNewList()">➕ Новый</button>
+                    <button onclick="copyListLink()" title="Скопировать ссылку на этот список">🔗 Поделиться</button>
                     <button onclick="renameList()">✏️</button>
                     <button class="btn-delete" onclick="deleteCurrentList()">🗑️</button>
                 </div>
@@ -449,10 +450,34 @@
                 if (lists.length === 0) {
                     createFirstList();
                 } else {
-                    // Загрузить текущий список
-                    if (!currentListId || !lists.find(l => l.id === currentListId)) {
-                        currentListId = lists[0].id;
+                    // Определить какой список загрузить
+                    let listToLoad = null;
+                    
+                    // 1. Проверить URL параметр (приоритет)
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const listIdFromUrl = urlParams.get('list');
+                    if (listIdFromUrl && lists.find(l => l.id === listIdFromUrl)) {
+                        listToLoad = listIdFromUrl;
                     }
+                    
+                    // 2. Проверить сохранённый в localStorage
+                    if (!listToLoad) {
+                        const savedListId = localStorage.getItem('lastListId');
+                        if (savedListId && lists.find(l => l.id === savedListId)) {
+                            listToLoad = savedListId;
+                        }
+                    }
+                    
+                    // 3. Взять первый список
+                    if (!listToLoad) {
+                        listToLoad = lists[0].id;
+                    }
+                    
+                    // Загрузить выбранный список
+                    if (!currentListId || currentListId !== listToLoad) {
+                        currentListId = listToLoad;
+                    }
+                    
                     loadCurrentList();
                 }
             });
@@ -493,7 +518,39 @@
                 database.ref('lists/' + currentListId + '/items').off();
             }
             currentListId = listId;
+            
+            // Сохранить в localStorage
+            localStorage.setItem('lastListId', listId);
+            
+            // Обновить URL
+            updateURL();
+            
             loadCurrentList();
+        }
+        
+        // Обновление URL с параметром списка
+        function updateURL() {
+            const url = new URL(window.location);
+            url.searchParams.set('list', currentListId);
+            window.history.replaceState({}, '', url);
+        }
+        
+        // Копирование ссылки на текущий список
+        function copyListLink() {
+            const url = new URL(window.location.origin + window.location.pathname);
+            url.searchParams.set('list', currentListId);
+            const link = url.toString();
+            
+            // Копировать в буфер обмена
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(link).then(() => {
+                    alert('Ссылка скопирована! Отправьте её другому человеку:\n\n' + link);
+                }).catch(() => {
+                    prompt('Скопируйте эту ссылку:', link);
+                });
+            } else {
+                prompt('Скопируйте эту ссылку:', link);
+            }
         }
 
         // Создание нового списка
